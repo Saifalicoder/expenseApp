@@ -3,11 +3,12 @@ import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession
 from src.auth.schemas import UserCreateSchema
 from src.db.database import SQLALCHEMY_DATABASE_URL, engine_factory
+from src.domain.category.schemas import CategoryCreateSchema
 from src.main import app
 
 from httpx import AsyncClient, ASGITransport
 from src.db.database import get_db
-from src.models import User
+from src.models import User, Category
 
 
 @pytest_asyncio.fixture
@@ -62,6 +63,30 @@ async def user(db_session, valid_user):
     )
 
     db_session.add(user)
-    db_session.commit()
+    await db_session.commit()
+    await db_session.refresh(user)
 
     return user
+
+
+@pytest_asyncio.fixture
+async def valid_category(user) -> CategoryCreateSchema:
+    print(user.uid)
+    return CategoryCreateSchema(
+        name="Valid Category",
+        user_id=user.uid,
+        color_icon="test_color_icon",
+    )
+
+
+@pytest_asyncio.fixture
+async def category(db_session, valid_category, user):
+    category = Category(
+        **valid_category.model_dump(),
+    )
+
+    db_session.add(category)
+    await db_session.commit()
+    await db_session.refresh(category)
+
+    return category
